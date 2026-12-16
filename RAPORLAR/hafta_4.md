@@ -1,9 +1,9 @@
-#4. Hafta — PostgreSQL ve Visual Studio Kurulumu ile API Katmanının Oluşturulması
+# 4. Hafta — PostgreSQL ve Visual Studio Kurulumu ile API Katmanının Oluşturulması
 
 PostgreSQL ortamı kurularak veritabanı şeması, kısıtlamalar, tetikleyiciler, saklı yordamlar ve görünümler aktif hale getirildi; ardından Visual Studio üzerinde ASP.NET Core Web API projesi oluşturularak Dapper ve Npgsql üzerinden servis katmanı geliştirildi.
 
 ---
-##Veritabanı Ortamı ve Veri Hazırlığı:
+## Veritabanı Ortamı ve Veri Hazırlığı:
 
 -PostgreSQL üzerinde ilişkisel tablolar, foreign key ve check kısıtlamaları, indeksler, görünümler, tetikleyiciler ve saklı yordamlar oluşturuldu.
 
@@ -13,7 +13,7 @@ PostgreSQL ortamı kurularak veritabanı şeması, kısıtlamalar, tetikleyicile
 
 -Eczaneler (Eczaneler), akıllı ilaç otomatları (Otomatlar), eczane depo stokları (EczaneStoklari), otomat stokları (OtomatStoklari) ve örnek e-reçete verileriyle test ortamı kuruldu.
 ---
-##ASP.NET Core Web API ve Controller Yapısı:
+## ASP.NET Core Web API ve Controller Yapısı:
 
 Visual Studio üzerinde ASP.NET Core Web API projesi yapılandırıldı, PostgreSQL bağlantısı Dapper ve Npgsql ile kuruldu ve iş kuralları 9 ayrı controller sınıfında toplandı:
 
