@@ -12,6 +12,7 @@ PostgreSQL ortamı kurularak veritabanı şeması, kısıtlamalar, tetikleyicile
 -Sistemin uçtan uca test edilebilirliğini sağlamak amacıyla 51 hasta, 10 doktor ve 3 eczacı için sentetik kayıtlar ile alt tablo karşılıkları (Hastalar, Doktorlar, Eczacilar) ve DoktorHasta takip ilişkileri eklendi.
 
 -Eczaneler (Eczaneler), akıllı ilaç otomatları (Otomatlar), eczane depo stokları (EczaneStoklari), otomat stokları (OtomatStoklari) ve örnek e-reçete verileriyle test ortamı kuruldu.
+
 ---
 ## ASP.NET Core Web API ve Controller Yapısı:
 
