@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İlaç Takip Sistemi - Yönetim Paneli</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f4f7fa;
+        }
+
+        .kart {
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Üst Menü -->
+    <nav class="navbar navbar-dark bg-primary px-4 mb-4">
+        <span class="navbar-brand fw-bold">💊 İlaç Takip Platformu</span>
+        <div class="d-flex align-items-center text-white gap-3">
+            <span id="kullaniciBilgi" class="small"></span>
+            <button class="btn btn-sm btn-outline-light" onclick="cikisYap()">Çıkış Yap</button>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div id="bildirimKutusu" class="alert d-none"></div>
+
+        <!-- ==================== 1. HASTA PANELİ (RolID = 1) ==================== -->
+        <div id="hastaPaneli" class="d-none">
+            <!-- Özet Kartları -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card kart p-3 text-center">
+                        <small class="text-muted">30 Günlük Uyum</small>
+                        <h3 class="fw-bold text-success mb-0" id="uyumYuzdesi">%0</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card kart p-3 text-center">
+                        <small class="text-muted">Toplam Puan</small>
+                        <h3 class="fw-bold text-primary mb-0" id="toplamPuan">0</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card kart p-3 text-center">
+                        <small class="text-muted">Güncel Seri</small>
+                        <h3 class="fw-bold text-warning mb-0" id="guncelSeri">0 Gün</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card kart p-3 text-center">
+                        <small class="text-muted">Kazanılan Rozetler</small>
+                        <div id="rozetListesi" class="small fw-semibold mt-1 text-secondary">Henüz rozet yok</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Sol: Bugünkü Dozlar ve Aktif İlaçlarım -->
+                <div class="col-md-7">
+                    <div class="card kart p-4 mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">⏰ Bugünkü İlaç Dozlarım</h5>
+                            <button class="btn btn-sm btn-outline-primary" onclick="gunlukDozUret()">Dozları Oluştur</button>
+                        </div>
+                        <div id="dozListesi" class="list-group"></div>
+                    </div>
+
+                    <div class="card kart p-4">
+                        <h5 class="fw-bold mb-3">💊 Aktif İlaçlarım ve Kalan Stok</h5>
+                        <div id="aktifIlacListesi" class="list-group"></div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Yeni İlaç Ekleme -->
+                <div class="col-md-5">
+                    <div class="card kart p-4 mb-4">
+                        <h5 class="fw-bold mb-3">➕ Kullanılan İlaç Ekle</h5>
+                        <form onsubmit="hastaIlacEkle(event)">
+                            <div class="mb-2">
+                                <label class="form-label small">İlaç Seçin</label>
+                                <select id="ilacSecimi" class="form-select" required></select>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 mb-2">
+                                    <label class="form-label small">Doz</label>
+                                    <input type="text" id="ilacDoz" class="form-control" placeholder="1 Tablet" required>
+                                </div>
+                                <div class="col-6 mb-2">
+                                    <label class="form-label small">Sıklık</label>
+                                    <input type="text" id="ilacSiklik" class="form-control" placeholder="Günde 2" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label small">İçme Saati</label>
+                                    <input type="time" id="ilacSaat" class="form-control" value="09:00" required>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label small">Kutu Adedi</label>
+                                    <input type="number" id="ilacAdet" class="form-control" value="20">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">İlacı Listeme Ekle</button>
+                        </form>
+                    </div>
+
+                    <!-- Etkileşim Uyarıları -->
+                    <div class="card kart p-4">
+                        <h5 class="fw-bold text-danger mb-3">⚠️ Etkileşim Uyarıları</h5>
+                        <div id="uyariListesi" class="small text-muted">Aktif etkileşim uyarısı bulunmuyor.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 2. DOKTOR PANELİ (RolID = 2) ==================== -->
+        <div id="doktorPaneli" class="d-none">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card kart p-4">
+                        <h5 class="fw-bold mb-3">🩺 Takip Ettiğim Hastalar</h5>
+                        <table class="table table-hover small">
+                            <thead>
+                                <tr><th>Hasta ID</th><th>Ad Soyad</th><th>Uyum Oranı</th></tr>
+                            </thead>
+                            <tbody id="doktorHastaTablosu"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card kart p-4">
+                        <h5 class="fw-bold mb-3">📝 Yeni E-Reçete Oluştur</h5>
+                        <form onsubmit="receteYaz(event)">
+                            <div class="row">
+                                <div class="col-6 mb-2">
+                                    <label class="form-label small">E-Reçete No (Otomatik)</label>
+                                    <input type="text" id="receteNo" class="form-control bg-light" readonly required>
+                                </div>
+                                <div class="col-6 mb-2">
+                                    <label class="form-label small">Hasta ID</label>
+                                    <input type="number" id="receteHastaId" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small">İlaç</label>
+                                <select id="receteIlacSecimi" class="form-select" required></select>
+                            </div>
+                            <div class="row">
+                                <div class="col-4 mb-2">
+                                    <label class="form-label small">Doz</label>
+                                    <input type="text" id="receteDoz" class="form-control" placeholder="1x1" required>
+                                </div>
+                                <div class="col-4 mb-2">
+                                    <label class="form-label small">Kutu Adedi</label>
+                                    <input type="number" id="receteAdet" class="form-control" value="1" required>
+                                </div>
+                                <div class="col-4 mb-2">
+                                    <label class="form-label small">Sıklık</label>
+                                    <input type="text" id="receteSiklik" class="form-control" placeholder="Sabah" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small">Geçerlilik Tarihi</label>
+                                <input type="date" id="receteGecerlilik" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Reçeteyi Kaydet</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oluşturulan E-Reçeteler Tablosu -->
+            <div class="card kart p-4 mt-4">
+                <h5 class="fw-bold mb-3">📋 Oluşturduğum E-Reçeteler</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover small align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>E-Reçete No</th>
+                                <th>Hasta</th>
+                                <th>İlaç</th>
+                                <th>Doz / Sıklık</th>
+                                <th>Adet</th>
+                                <th>Geçerlilik</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doktorReceteListesi"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 3. ECZACI PANELİ (RolID = 3) ==================== -->
+        <div id="eczaciPaneli" class="d-none">
+            <!-- Alt Sekme Menüsü -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button id="btnOtomatSekmesi" type="button" class="btn btn-primary fw-semibold" onclick="eczaciSekmeDegistir('otomat')">
+                    🤖 Otomat İşlemleri
+                </button>
+                <button id="btnEczaneSekmesi" type="button" class="btn btn-outline-primary fw-semibold" onclick="eczaciSekmeDegistir('eczane')">
+                    🏥 Eczane İşlemleri
+                </button>
+            </div>
+
+            <!-- 3A. OTOMAT İŞLEMLERİ -->
+            <div id="eczaciOtomatSekmesi">
+                <div class="row g-4">
+                    <div class="col-md-7">
+                        <div class="card kart p-4 mb-4">
+                            <h5 class="fw-bold mb-3">🏥 Akıllı İlaç Otomatları Durumu</h5>
+                            <table class="table table-sm small align-middle mb-0">
+                                <thead>
+                                    <tr><th>Otomat ID</th><th>Eczane</th><th>Durum</th><th>Konum</th></tr>
+                                </thead>
+                                <tbody id="otomatTablosu"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Otomat Stok Listesi -->
+                        <div class="card kart p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0">📦 Otomat Stok Durumu</h5>
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="stokOtomatSecimi" class="small text-muted mb-0">Otomat:</label>
+                                    <select id="stokOtomatSecimi" class="form-select form-select-sm w-auto" onchange="otomatStoklariniYukle()"></select>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover small align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>İlaç</th>
+                                            <th>Parti No</th>
+                                            <th>SKT</th>
+                                            <th>Toplam</th>
+                                            <th>Rezerve</th>
+                                            <th>Kullanılabilir</th>
+                                            <th>Kritik</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="otomatStokTablosu"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-5">
+                        <!-- Soğuk Zincir Sıcaklık Simülatörü -->
+                        <div class="card kart p-4">
+                            <h5 class="fw-bold mb-3">❄️ Soğuk Zincir Sıcaklık Simülatörü</h5>
+                            <form onsubmit="sicaklikGonder(event)">
+                                <div class="mb-2">
+                                    <label class="form-label small">Otomat ID</label>
+                                    <input type="number" id="sicaklikOtomatId" class="form-control" value="1" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small">Sıcaklık (°C) <span class="text-muted">(Normal: 2°C - 8°C)</span></label>
+                                    <input type="number" step="0.1" id="sicaklikDegeri" class="form-control" value="5.0" required>
+                                </div>
+                                <button type="submit" class="btn btn-warning w-100 fw-semibold">Sensör Verisi Gönder</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Otomat Durum Geçmişi (Log) -->
+                <div class="card kart p-4 mt-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">📜 Otomat Durum Geçmişi (Log)</h5>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="otomatDurumLoglariniYukle()">Yenile</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover small align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tarih / Saat</th>
+                                    <th>Otomat</th>
+                                    <th>Eski Durum</th>
+                                    <th>Yeni Durum</th>
+                                    <th>Açıklama</th>
+                                </tr>
+                            </thead>
+                            <tbody id="otomatLogTablosu"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3B. ECZANE İŞLEMLERİ -->
+            <div id="eczaciEczaneSekmesi" class="d-none">
+                <!-- E-Reçete Sorgulama ve Teslim -->
+                <div class="card kart p-4 mb-4">
+                    <h5 class="fw-bold mb-3">🧾 E-Reçete Sorgulama ve Teslim Onayı</h5>
+                    <form class="row g-2 align-items-end mb-3" onsubmit="receteSorgula(event)">
+                        <div class="col-md-5">
+                            <label class="form-label small">E-Reçete No</label>
+                            <input type="text" id="sorguReceteNo" class="form-control" placeholder="Örn: RX202699" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Teslim Otomatı</label>
+                            <select id="teslimOtomatSecimi" class="form-select"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-dark w-100">Reçete Sorgula</button>
+                        </div>
+                    </form>
+                    <div id="receteSorguSonucu" class="small text-muted">Bir e-reçete numarası girerek kalemleri sorgulayabilirsiniz.</div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-5">
+                        <!-- Eczaneden Otomata Stok Aktarımı -->
+                        <div class="card kart p-4">
+                            <h5 class="fw-bold mb-3">🚚 Eczaneden Otomata Stok Aktar</h5>
+                            <form onsubmit="stokAktar(event)">
+                                <div class="mb-2">
+                                    <label class="form-label small">Hedef Otomat ID</label>
+                                    <input type="number" id="aktarimOtomatId" class="form-control" value="1" min="1" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small">Eczane Deposundaki Parti</label>
+                                    <select id="aktarimPartiId" class="form-select" required></select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small">Aktarılacak Adet</label>
+                                    <input type="number" id="aktarimAdet" class="form-control" value="5" min="1" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Stoku Otomata Aktar</button>
+                            </form>
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-7">
+                        <!-- Kritik Stok Uyarıları -->
+                        <div class="card kart p-4">
+                            <h5 class="fw-bold text-danger mb-3">🚨 Kritik Stok Uyarıları</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm small align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Otomat</th>
+                                            <th>İlaç</th>
+                                            <th>Parti</th>
+                                            <th>Kalan</th>
+                                            <th>Kritik</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="kritikStokTablosu"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 30 Gün İçinde SKT Dolacak Partiler -->
+                <div class="card kart p-4">
+                    <h5 class="fw-bold text-warning-emphasis mb-3">⏳ 30 Gün İçinde SKT Dolacak Partiler</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm small align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>İlaç</th>
+                                    <th>Parti No</th>
+                                    <th>Son Kullanma</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sktYaklasanTablosu"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="panel.js?v=10"></script>
+</body>
+
+</html>
