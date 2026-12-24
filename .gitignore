@@ -1,3 +1,4 @@
+# .NET / Visual Studio
 bin/
 obj/
 .vs/
@@ -5,3 +6,23 @@ appsettings.Development.json
 appsettings.Secrets.json
 *.user
 *.tmp
+
+# Flutter / Dart (mobile/)
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+mobile/.pub-cache/
+mobile/.pub/
+mobile/build/
+mobile/ios/Flutter/ephemeral/
+mobile/macos/Flutter/ephemeral/
+mobile/linux/flutter/ephemeral/
+mobile/windows/flutter/ephemeral/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/debug
+mobile/android/app/profile
+mobile/android/app/release
+mobile/.idea/
+mobile/*.iml
